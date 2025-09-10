@@ -5,8 +5,6 @@ format:
     embed-resources: true
 ---
 
-## Issue with `geom_col`
-
 It appears that the data used for plots changes when changing the size of the plot/window/viewport. Here's a reprex of the issue:
 
 ```{r}
@@ -75,7 +73,7 @@ If we add labels, we can clearly see the the columns extend past the actual valu
 basic_col + geom_text(label = df$var)
 ```
 
-Even narrowing down the date range does not seem to improve the results:
+Narrowing down the date range does not seem to improve the results:
 
 ```{r}
 narrow_col <- ggplot(df |> dplyr::filter(between(dtime, 
