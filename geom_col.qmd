@@ -1,0 +1,108 @@
+---
+title: "Issues with geom_col"
+format: 
+  html:
+    embed-resources: true
+---
+
+## Issue with `geom_col`
+
+It appears that the data used for plots changes when changing the size of the plot/window/viewport. Here's a reprex of the issue:
+
+```{r}
+#| output: false
+
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(lubridate)
+```
+
+### Read data
+
+```{r}
+#| output: false
+df <- read_csv("data/geom_col_data.csv",
+               col_select = c("dtime", "var"))
+```
+
+### Distribution
+
+```{r}
+ggplot(df, aes(x = var)) +
+  geom_histogram(bins = 50) +
+  labs(
+    title = "Histogram of var",
+    x = "var",
+    y = "Count"
+  )
+```
+
+## Plots with `geom_col`
+
+When I create a basic column plot using `geom_col` it height of a column and the scale seem to change independently with the change in window size.
+
+```{r}
+basic_col <- ggplot(df, aes(x = dtime, y = var)) +
+  geom_col() +
+  labs(
+    title = "geom_col Plot with Inaccurate Column Heights"
+  )
+basic_col
+```
+
+The largest value for `var` is 0.73, but the output above show it being \>0.75. The screenshot below is from clicking the "Show in New Window" button, which matches the image in RStudio but is different than what is rendered in the Quarto HTML document.
+
+![](images/clipboard-2204027064.png){fig-align="center" width="550"}
+
+If I resize the plot in the window to be longer, it looks like the largest value is now almost 1.5
+
+![](images/clipboard-901776052.png)
+
+### Saving basic plot
+
+```{r}
+ggsave("basic_col.png", basic_col)
+```
+
+The saved plot is the the same as the default in RStudio.
+
+### Adding labels
+
+If we add labels, we can clearly see the the columns extend past the actual values. The output shown below in quarto is different as it shows the spike much closer to the beginning of May.
+
+```{r}
+basic_col + geom_text(label = df$var)
+```
+
+Even narrowing down the date range does not seem to improve the results:
+
+```{r}
+narrow_col <- ggplot(df |> dplyr::filter(between(dtime, 
+                                                 ymd_hms("2025-05-16 00:00:00"),
+                                                 ymd_hms("2025-05-17 00:00:00"))),
+                     aes(x = dtime, y = var)) +
+  geom_col() +
+  scale_x_datetime(date_breaks = "15 min",
+                   #date_minor_breaks = "15 min",
+                   date_labels = "%R") +
+  labs(
+    title = "Narrow geom_col Plot with Inaccurate Column Heights",
+    x = "Time (5/16/25)"
+  )
+
+narrow_col
+```
+
+### Comparing with `geom_point`
+
+`geom_point` looks to show the proper heights:
+
+```{r}
+basic_point <- ggplot(df, aes(x = dtime, y = var)) +
+  geom_point() +
+  labs(
+    title = "geom_point Plot with Accurate Column Heights"
+  )
+basic_point
+```
