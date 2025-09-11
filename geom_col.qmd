@@ -5,7 +5,7 @@ format:
     embed-resources: true
 ---
 
-It appears that the data used for plots changes when changing the size of the plot/window/viewport. Here's a reprex of the issue:
+There appears to be some inconsistency with the data shown in `geom_col` based on where it is published and the size of the window/viewport.
 
 ```{r}
 #| output: false
@@ -26,6 +26,8 @@ df <- read_csv("data/geom_col_data.csv",
 
 ### Distribution
 
+The example data set is a time series (15min interval) with a variable that is mostly 0 with small events that have a range of (0, 1). This data is normally plotted with 72hr and 90 day series. I think the distribution is likely causing the issue, but the change in output is still concerning.
+
 ```{r}
 ggplot(df, aes(x = var)) +
   geom_histogram(bins = 50) +
@@ -38,7 +40,7 @@ ggplot(df, aes(x = var)) +
 
 ## Plots with `geom_col`
 
-When I create a basic column plot using `geom_col` it height of a column and the scale seem to change independently with the change in window size.
+When I create a basic column plot using `geom_col` the height of a column and the scale seem to change independently with the change in window size.
 
 ```{r}
 basic_col <- ggplot(df, aes(x = dtime, y = var)) +
@@ -57,6 +59,8 @@ If I resize the plot in the window to be longer, it looks like the largest value
 
 ![](images/clipboard-901776052.png)
 
+I'm guessing this may have to do with the `position = stack`, but it seems inconsistent.
+
 ### Saving basic plot
 
 ```{r}
@@ -67,13 +71,13 @@ The saved plot is the the same as the default in RStudio.
 
 ### Adding labels
 
-If we add labels, we can clearly see the the columns extend past the actual values. The output shown below in quarto is different as it shows the spike much closer to the beginning of May.
+If we add labels, we can clearly see the the columns extend past the actual values. The output shown below in the rendered Quarto doc is different than what is shown in RStudio as it shows the spike much closer to the beginning of May.
 
 ```{r}
 basic_col + geom_text(label = df$var)
 ```
 
-Narrowing down the date range does not seem to improve the results:
+In case it was stacking values due to the scale of the x-axis, I tried reducing the date range to see if it would improve the results. It did not:
 
 ```{r}
 narrow_col <- ggplot(df |> dplyr::filter(between(dtime, 
@@ -104,3 +108,19 @@ basic_point <- ggplot(df, aes(x = dtime, y = var)) +
   )
 basic_point
 ```
+
+### Adjusting scales
+
+Using `scale_y_continuous` does not seem to fix the issue:
+
+```{r}
+scale_col <- ggplot(df, aes(x = dtime, y = var)) +
+  geom_col() +
+  scale_y_continuous(limits = c(0, 1)) +
+  labs(
+    title = "geom_col Plot with scale_y_continuous"
+  )
+scale_col
+```
+
+It still thinks there is values greater than 1 in the data set.
